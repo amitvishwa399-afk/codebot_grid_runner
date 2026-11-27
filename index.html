@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeBot Grid Runner — Endless Random Coding Puzzles</title>
+  <meta name="description" content="Learn programming logic, loops, and conditionals by writing real code commands to guide CodeBot through endlessly generated random grid puzzles." />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-text: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-text: #0f172a;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --tile-bg: #e2e8f0;
+      --tile-wall: #334155;
+      --editor-bg: #0f172a;
+      --editor-text: #e2e8f0;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-alt: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --primary-text: #ffffff;
+        --secondary: #1e293b;
+        --secondary-text: #f8fafc;
+        --tile-bg: #1e293b;
+        --tile-wall: #020617;
+        --editor-bg: #020617;
+        --editor-text: #f1f5f9;
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .mode-tagline {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .mode-select {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .mode-select:focus {
+      border-color: var(--primary);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .mission-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .mission-desc {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .grid-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 6px;
+    }
+
+    .cell {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      background: var(--tile-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      position: relative;
+      user-select: none;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    @media (max-width: 440px) {
+      .cell {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+      }
+    }
+
+    .cell.wall {
+      background: var(--tile-wall);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+    }
+
+    .cell.goal {
+      background: rgba(16, 185, 129, 0.2);
+      border: 2px dashed var(--accent);
+    }
+
+    .bot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.45);
+      transition: transform 0.22s ease;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      justify-content: center;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .editor-box {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .editor-header {
+      background: #1e293b;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      background: var(--editor-bg);
+      color: var(--editor-text);
+      border: none;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button.btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-run {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .btn-run:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-run:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-sec {
+      background: var(--secondary);
+      color: var(--secondary-text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-next {
+      background: var(--accent);
+      color: #ffffff;
+      display: none;
+    }
+
+    .status {
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      min-height: 44px;
+    }
+
+    .status.ok {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .status.err {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .hint-box {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>CodeBot Grid Runner</h1>
+        <p>Write real code commands to guide CodeBot to the portal.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Left: Arena -->
+      <section class="card">
+        <div class="mode-tagline">
+          <span>Mode:</span>
+          <select class="mode-select" id="modeSelect" aria-label="Select difficulty mode">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+        <h2 class="mission-title" id="levelTitle">Random Arena</h2>
+        <p class="mission-desc" id="levelDesc"></p>
+
+        <div class="grid-wrap">
+          <div class="grid" id="grid"></div>
+        </div>
+
+        <div class="legend">
+          <span>&#10148; CodeBot</span>
+          <span>&#128273; Key</span>
+          <span>&#127744; Exit Portal</span>
+          <span>&#9632; Wall</span>
+        </div>
+      </section>
+
+      <!-- Right: Code Editor -->
+      <section class="card">
+        <div class="chips" id="chipBar"></div>
+
+        <div class="editor-box">
+          <div class="editor-header">
+            <span>solution.js</span>
+            <span id="lineLimit">Max lines: 20</span>
+          </div>
+          <textarea id="codeInput" spellcheck="false" placeholder="// Write commands here..."></textarea>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-run" id="runBtn" type="button">&#9654; Run Code</button>
+          <button class="btn btn-sec" id="resetBtn" type="button">&#8635; Reset</button>
+          <button class="btn btn-sec" id="hintBtn" type="button">&#128161; Hint</button>
+          <button class="btn btn-next" id="nextBtn" type="button">Next Level &rarr;</button>
+        </div>
+
+        <div class="status" id="statusBox">Map and starter code loaded. Edit or run your code.</div>
+        <div class="hint-box" id="hintBox"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Directions: 0 = Up, 1 = Right, 2 = Down, 3 = Left
+    const DIRS = [
+      { dr: -1, dc: 0, deg: -90 },
+      { dr: 0, dc: 1, deg: 0 },
+      { dr: 1, dc: 0, deg: 90 },
+      { dr: 0, dc: -1, deg: 180 }
+    ];
+
+    let currentPuzzle = null;
+    let bot = { r: 0, c: 0, dir: 1 };
+    let keysLeft = 0;
+    let board = [];
+    let isRunning = false;
+
+    const modeSelect = document.getElementById("modeSelect");
+    const levelTitle = document.getElementById("levelTitle");
+    const levelDesc = document.getElementById("levelDesc");
+    const lineLimit = document.getElementById("lineLimit");
+    const gridEl = document.getElementById("grid");
+    const chipBar = document.getElementById("chipBar");
+    const codeInput = document.getElementById("codeInput");
+    const runBtn = document.getElementById("runBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const statusBox = document.getElementById("statusBox");
+    const hintBox = document.getElementById("hintBox");
+
+    function resetBoardState() {
+      if (!currentPuzzle) return;
+      board = currentPuzzle.map.map(row => row.split(""));
+      bot = { ...currentPuzzle.start };
+      keysLeft = 0;
+      board.forEach(row => row.forEach(cell => { if (cell === "K") keysLeft++; }));
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const rows = board.length;
+      const cols = board[0].length;
+      gridEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      gridEl.innerHTML = "";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement("div");
+          const ch = board[r][c];
+          cell.className = "cell" + (ch === "#" ? " wall" : "") + (ch === "G" ? " goal" : "");
+
+          if (bot.r === r && bot.c === c) {
+            const botEl = document.createElement("div");
+            botEl.className = "bot";
+            botEl.style.transform = `rotate(${DIRS[bot.dir].deg}deg)`;
+            botEl.innerHTML = "&#10148;";
+            cell.appendChild(botEl);
+          } else if (ch === "K") {
+            cell.innerHTML = "&#128273;";
+          } else if (ch === "G") {
+            cell.innerHTML = "&#127744;";
+          }
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    // Purely random grid generator (no mode-based branches)
+    function createRandomPuzzle() {
+      const size = 5 + Math.floor(Math.random() * 3); // 5, 6, or 7
+      const steps = 7 + Math.floor(Math.random() * 10); // 7 to 16 steps
+      const desiredKeys = 1 + Math.floor(Math.random() * 2); // 1 or 2 keys
+      const maxLines = 18;
+
+      const grid = Array.from({ length: size }, () => Array(size).fill("#"));
+      const start = { r: 1, c: 1, dir: Math.floor(Math.random() * 4) };
+      let r = start.r;
+      let c = start.c;
+      let dir = start.dir;
+      grid[r][c] = ".";
+
+      const path = [{ r, c }];
+
+      for (let i = 0; i < steps; i++) {
+        if (Math.random() < 0.45) {
+          dir = Math.floor(Math.random() * 4);
+        }
+
+        let nr = r + DIRS[dir].dr;
+        let nc = c + DIRS[dir].dc;
+
+        if (nr < 1 || nr >= size - 1 || nc < 1 || nc >= size - 1) {
+          const validDirs = [0, 1, 2, 3].filter(d => {
+            const tr = r + DIRS[d].dr;
+            const tc = c + DIRS[d].dc;
+            return tr >= 1 && tr < size - 1 && tc >= 1 && tc < size - 1;
+          });
+          if (validDirs.length === 0) break;
+          dir = validDirs[Math.floor(Math.random() * validDirs.length)];
+          nr = r + DIRS[dir].dr;
+          nc = c + DIRS[dir].dc;
+        }
+
+        r = nr;
+        c = nc;
+        grid[r][c] = ".";
+        if (!path.some(p => p.r === r && p.c === c)) {
+          path.push({ r, c });
+        }
+      }
+
+      const goalCandidates = path.filter(p => !(p.r === start.r && p.c === start.c));
+      const goalPos = goalCandidates.length
+        ? goalCandidates[goalCandidates.length - 1]
+        : { r: 1, c: size - 2 };
+      grid[goalPos.r][goalPos.c] = "G";
+
+      const keyPool = path.filter(
+        p => !(p.r === start.r && p.c === start.c) && !(p.r === goalPos.r && p.c === goalPos.c)
+      );
+      let placedKeys = 0;
+      for (let i = 0; i < keyPool.length && placedKeys < desiredKeys; i++) {
+        const idx = Math.floor(Math.random() * keyPool.length);
+        const kp = keyPool.splice(idx, 1)[0];
+        if (kp && grid[kp.r][kp.c] === ".") {
+          grid[kp.r][kp.c] = "K";
+          placedKeys++;
+        }
+      }
+
+      const extraFloorCount = Math.floor(Math.random() * (size * 2));
+      for (let i = 0; i < extraFloorCount; i++) {
+        const er = 1 + Math.floor(Math.random() * (size - 2));
+        const ec = 1 + Math.floor(Math.random() * (size - 2));
+        if (grid[er][ec] === "#") {
+          grid[er][ec] = ".";
+        }
+      }
+
+      const starterTemplates = [
+        "repeat(10) {\n  if (pathBlocked()) {\n    turnRight();\n  }\n  moveForward();\n}",
+        "moveForward();\nturnRight();\nrepeat(6) {\n  moveForward();\n}",
+        "repeat(8) {\n  if (pathBlocked()) {\n    turnLeft();\n  }\n  moveForward();\n}"
+      ];
+
+      return {
+        title: `Grid ${size}×${size} Arena`,
+        desc: `Collect ${placedKeys} key(s) and reach the portal. Edit the starter code or write your own logic.`,
+        maxLines,
+        hint: "Combine repeat(...) with if (pathBlocked()) { turnRight(); } or turnLeft(); and moveForward();.",
+        starter: starterTemplates[Math.floor(Math.random() * starterTemplates.length)],
+        chips: [
+          "moveForward();",
+          "turnRight();",
+          "turnLeft();",
+          "if (pathBlocked()) {\n  \n}",
+          "repeat(6) {\n  \n}"
+        ],
+        start,
+        map: grid.map(row => row.join(""))
+      };
+    }
+
+    function loadRandomPuzzle(statusMessage = "New random map and starter code ready.") {
+      currentPuzzle = createRandomPuzzle();
+      levelTitle.textContent = currentPuzzle.title;
+      levelDesc.textContent = currentPuzzle.desc;
+      lineLimit.textContent = `Max lines: ${currentPuzzle.maxLines}`;
+      codeInput.value = currentPuzzle.starter;
+      hintBox.style.display = "none";
+      hintBox.textContent = "Hint: " + currentPuzzle.hint;
+      nextBtn.style.display = "none";
+      setStatus(statusMessage, "");
+
+      chipBar.innerHTML = "";
+      currentPuzzle.chips.forEach(snippet => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.textContent = snippet.replace(/\n\s*/g, " ");
+        chip.onclick = () => insertSnippet(snippet);
+        chipBar.appendChild(chip);
+      });
+
+      resetBoardState();
+    }
+
+    function insertSnippet(snippet) {
+      const start = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+      const val = codeInput.value;
+      const prefix = start > 0 && val[start - 1] !== "\n" ? "\n" : "";
+      const insert = prefix + snippet + "\n";
+      codeInput.value = val.slice(0, start) + insert + val.slice(end);
+      codeInput.focus();
+      codeInput.selectionStart = codeInput.selectionEnd = start + insert.length;
+    }
+
+    function setStatus(msg, type) {
+      statusBox.textContent = msg;
+      statusBox.className = "status" + (type ? " " + type : "");
+    }
+
+    function parseProgram(raw) {
+      const lines = raw.split("\n").map(l => l.replace(/\/\/.*$/, "").trim()).filter(Boolean);
+      if (lines.length > currentPuzzle.maxLines) {
+        throw new Error(`Too many lines (${lines.length}/${currentPuzzle.maxLines}). Try using a repeat() loop!`);
+      }
+
+      const cleaned = raw.replace(/\/\/.*$/gm, "");
+      const tokenRegex = /repeat\s*\(\s*(\d+)\s*\)\s*\{|if\s*\(\s*pathBlocked\s*\(\s*\)\s*\)\s*\{|\}|moveForward\s*\(\s*\)\s*;?|turnRight\s*\(\s*\)\s*;?|turnLeft\s*\(\s*\)\s*;?|[^\s]+/g;
+      const tokens = [];
+      let m;
+      while ((m = tokenRegex.exec(cleaned)) !== null) {
+        tokens.push({ raw: m[0], count: m[1] ? parseInt(m[1], 10) : null });
+      }
+
+      let pos = 0;
+      function parseBlock(stopAtBrace) {
+        const stmts = [];
+        while (pos < tokens.length) {
+          const t = tokens[pos];
+          if (t.raw === "}") {
+            if (!stopAtBrace) throw new Error("Unexpected closing brace '}'");
+            pos++;
+            return stmts;
+          }
+          if (t.raw.startsWith("repeat")) {
+            if (t.count < 1 || t.count > 60) throw new Error("repeat() count must be between 1 and 60.");
+            pos++;
+            stmts.push({ type: "repeat", count: t.count, body: parseBlock(true) });
+          } else if (t.raw.startsWith("if")) {
+            pos++;
+            stmts.push({ type: "ifBlocked", body: parseBlock(true) });
+          } else if (t.raw.startsWith("moveForward")) {
+            pos++;
+            stmts.push({ type: "cmd", name: "moveForward" });
+          } else if (t.raw.startsWith("turnRight")) {
+            pos++;
+            stmts.push({ type: "cmd", name: "turnRight" });
+          } else if (t.raw.startsWith("turnLeft")) {
+            pos++;
+            stmts.push({ type: "cmd", name: "turnLeft" });
+          } else {
+            throw new Error(`Unknown command: "${t.raw}"`);
+          }
+        }
+        if (stopAtBrace) throw new Error("Missing closing brace '}'");
+        return stmts;
+      }
+
+      return parseBlock(false);
+    }
+
+    function isBlockedAhead() {
+      const nextR = bot.r + DIRS[bot.dir].dr;
+      const nextC = bot.c + DIRS[bot.dir].dc;
+      if (nextR < 0 || nextR >= board.length || nextC < 0 || nextC >= board[0].length) return true;
+      return board[nextR][nextC] === "#";
+    }
+
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+    async function executeAst(stmts, guard) {
+      for (const node of stmts) {
+        if (!isRunning) return;
+        guard.steps++;
+        if (guard.steps > 240) throw new Error("Execution limit reached (240 steps).");
+
+        if (node.type === "repeat") {
+          for (let i = 0; i < node.count; i++) {
+            await executeAst(node.body, guard);
+            if (!isRunning) return;
+          }
+        } else if (node.type === "ifBlocked") {
+          if (isBlockedAhead()) {
+            await executeAst(node.body, guard);
+          }
+        } else if (node.type === "cmd") {
+          if (node.name === "turnRight") {
+            bot.dir = (bot.dir + 1) % 4;
+          } else if (node.name === "turnLeft") {
+            bot.dir = (bot.dir + 3) % 4;
+          } else if (node.name === "moveForward") {
+            if (isBlockedAhead()) {
+              throw new Error("Crash! CodeBot hit a wall or boundary.");
+            }
+            bot.r += DIRS[bot.dir].dr;
+            bot.c += DIRS[bot.dir].dc;
+            if (board[bot.r][bot.c] === "K") {
+              board[bot.r][bot.c] = ".";
+              keysLeft--;
+            }
+          }
+          renderGrid();
+          await sleep(220);
+        }
+      }
+    }
+
+    runBtn.onclick = async () => {
+      if (isRunning) return;
+      resetBoardState();
+      nextBtn.style.display = "none";
+
+      let ast;
+      try {
+        ast = parseProgram(codeInput.value);
+      } catch (err) {
+        setStatus(err.message, "err");
+        return;
+      }
+
+      isRunning = true;
+      runBtn.disabled = true;
+      setStatus("Running program...", "");
+
+      try {
+        await executeAst(ast, { steps: 0 });
+        if (!isRunning) return;
+
+        const onGoal = board[bot.r][bot.c] === "G";
+        if (onGoal && keysLeft === 0) {
+          setStatus("Level cleared! Generating next random level...", "ok");
+          await sleep(700);
+          if (!isRunning) loadRandomPuzzle("Brand-new random level generated!");
+          else {
+            isRunning = false;
+            runBtn.disabled = false;
+            loadRandomPuzzle("Brand-new random level generated!");
+          }
+          return;
+        } else if (onGoal && keysLeft > 0) {
+          setStatus(`Portal is locked! Collect ${keysLeft} remaining key(s) first.`, "err");
+        } else {
+          setStatus("Program finished, but CodeBot hasn't reached the portal yet.", "err");
+        }
+      } catch (err) {
+        setStatus(err.message, "err");
+      } finally {
+        isRunning = false;
+        runBtn.disabled = false;
+      }
+    };
+
+    resetBtn.onclick = () => {
+      isRunning = false;
+      runBtn.disabled = false;
+      nextBtn.style.display = "none";
+      resetBoardState();
+      setStatus("Board reset. Ready to run.", "");
+    };
+
+    hintBtn.onclick = () => {
+      hintBox.style.display = hintBox.style.display === "block" ? "none" : "block";
+    };
+
+    nextBtn.onclick = () => {
+      if (!isRunning) {
+        loadRandomPuzzle("Brand-new random level generated!");
+      }
+    };
+
+    modeSelect.onchange = () => {
+      setStatus(`Mode set to ${modeSelect.value}.`, "");
+    };
+
+    loadRandomPuzzle("Random level and starter code loaded. Hit Run Code to test.");
+  </script>
+</body>
+</html>
